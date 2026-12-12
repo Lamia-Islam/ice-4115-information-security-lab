@@ -1,0 +1,29 @@
+== Password strength (entropy) ==
+password                        37.6 bits  weak  (in common-password list)
+Tr0ub4dor&3                     72.1 bits  strong
+correct horse battery staple   131.6 bits  strong
+Xk9#mQ2$vL7!pR4z               104.9 bits  strong
+Note: the entropy formula over-rates predictable passwords such as 'Tr0ub4dor&3', which attackers guess by pattern, not by brute force.
+
+== Why passwords must be salted and slow to hash ==
+Unsalted SHA-256 table: dictionary of 10 common passwords cracks 4 of 5 accounts in 0.0000 s
+Same passwords with a random salt each: identical passwords no longer share a hash; precomputed tables are useless
+   two users with 'password1' and different salts have equal hashes: False
+   SHA-256 (fast, unsuitable)                 0.001 ms per guess (about 1484325 guesses per second per core)
+   PBKDF2-HMAC-SHA256, 200k iterations       63.473 ms per guess (about 15 guesses per second per core)
+   scrypt (n=2^14, r=8)                      46.986 ms per guess (about 21 guesses per second per core)
+Verification: right password True, wrong password False (constant-time compare used)
+
+== HMAC message authentication ==
+HMAC-SHA256 test vector from RFC 4231 case 2 matches: True
+Tampered message 'transfer 900 to account 42' accepted: False
+Length-extension: SHA-256(key + msg) is unsafe as a MAC, HMAC is not; always use HMAC.
+
+== One-time passwords (HOTP and TOTP) ==
+HOTP matches all 10 RFC 4226 test values: True
+TOTP at t=59 (8 digits, SHA-1) matches RFC 6238 value 94287082: True
+A new random shared secret for an authenticator app (base32): BSBF2QEUWJRBHI6N; current code 069841
+Code accepted within the +/- 1 step window: True; a stale code from 5 minutes ago: False
+
+== Rate limiting: how it slows online guessing ==
+A 6-digit code has 1000000 possibilities. Without limits an attacker at 1000 tries/s needs at most 17 minutes. With a lockout after 5 tries per 15 minutes, at most 6 years.

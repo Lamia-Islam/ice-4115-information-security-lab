@@ -1,0 +1,43 @@
+== 1. Brute-force detection in a synthetic SSH log ==
+Generated 406 log lines (120 failures).
+ALERT fast brute force: 203.0.113.45    21 failures within 60 s starting 09:20:00
+Slow brute force (20 failures within 1 hour): [('203.0.113.45', 80), ('198.51.100.9', 25)]
+Possible compromise: 203.0.113.45 had a successful login at 09:41:40 after its failed attempts
+Normal users (10.0.0.x) raise no alert: True
+
+== 2. Port-scan detection on synthetic flow records ==
+10.0.0.5        touched    3 distinct ports
+203.0.113.77    touched 1024 distinct ports   <- ALERT port scan
+
+== 3. Signature-based detection ==
+GET /index.html                                            ok
+GET /search?q=books                                        ok
+GET /item?id=5 UNION SELECT password FROM users            ALERT: SQL injection
+GET /download?f=../../etc/passwd                           ALERT: Path traversal
+GET /c?x=<script>alert(1)</script>                         ALERT: XSS
+GET /login?user=a' OR 1=1 --                               ALERT: SQL injection
+GET /about                                                 ok
+Limitation: signatures miss encoded or obfuscated payloads (for example %27 for a quote), so they complement input validation rather than replace it.
+
+== 4. Firewall rule engine (first match wins, default deny) ==
+tcp  from 8.8.8.8   to port 443  -> allow
+tcp  from 10.0.0.5  to port 22   -> allow
+tcp  from 8.8.8.8   to port 22   -> deny (default)
+tcp  from 10.0.0.5  to port 23   -> deny
+udp  from 10.0.0.9  to port 53   -> allow
+udp  from 8.8.8.8   to port 53   -> deny (default)
+tcp  from 1.2.3.4   to port 3389 -> deny (default)
+
+== 5. File integrity monitoring and a hash chain ==
+Changed: ['/etc/app.conf']; new: ['/etc/backdoor']; deleted: []
+Tamper-evident log: final hash f188433c3163... changes to 07697d32a02d... if the last entry is edited; editing an old entry changes every hash after it: True
+Merkle root of 5 blocks: 7cfadca29119...; after changing one block: d930a5bc43a6...
+
+== 6. Risk assessment (likelihood x impact, scale 1 to 5) ==
+Phishing leads to credential theft     L=5 I=4 score 20  HIGH
+Unpatched web server exploited         L=4 I=5 score 20  HIGH
+Ransomware on file server              L=3 I=5 score 15  HIGH
+Insider copies customer data           L=2 I=5 score 10  MEDIUM
+Laptop lost or stolen                  L=3 I=3 score  9  MEDIUM
+Power outage in server room            L=3 I=2 score  6  LOW
+Treatment options for each: avoid, reduce (controls), transfer (insurance), accept. Controls here would include MFA, patching, disk encryption, least privilege, offline backups.
